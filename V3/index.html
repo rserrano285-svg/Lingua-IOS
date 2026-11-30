@@ -288,25 +288,45 @@
     return base + n + '.' + ext;
   }
   const estado = $("estado"), barra = $("barra"), ir = $("ir"), video = $("video");
+  const cacheTraduccion = new Map();
+  const esperar = (ms) => new Promise((res) => setTimeout(res, ms));
+
+  // Google limita peticiones: una cada vez, con pausa, reintentos y caché.
   async function googleTranslate(textos, from, to) {
     const salidas = [];
-    for (let i = 0; i < textos.length; i += 8) {
-      const lote = textos.slice(i, i + 8);
-      const promesas = lote.map(async (texto) => {
-        const url = "https://clients5.google.com/translate_a/t?client=dict-chrome-ex&sl=" + encodeURIComponent(from || "auto") +
-          "&tl=" + encodeURIComponent(to) + "&dt=t&q=" + encodeURIComponent(texto);
-        const res = await fetch(url);
-        if (!res.ok) throw new Error("Google Translate " + res.status);
-        const data = await res.json();
-        let salida = "";
-        if (Array.isArray(data[0])) {
-          salida = typeof data[0][0] === "string" ? data[0][0]
-            : (Array.isArray(data[0][0]) ? data[0][0].map((x) => x[0] || "").join("") : "");
-        } else if (typeof data[0] === "string") salida = data[0];
-        return salida || texto;
-      });
-      salidas.push(...await Promise.all(promesas));
-      const pct = Math.round((i + lote.length) / textos.length * 100);
+    for (let i = 0; i < textos.length; i++) {
+      const texto = textos[i];
+      const clave = (from || "auto") + "|" + to + "|" + texto;
+      if (cacheTraduccion.has(clave)) { salidas.push(cacheTraduccion.get(clave)); continue; }
+      const url = "https://clients5.google.com/translate_a/t?client=dict-chrome-ex&sl=" + encodeURIComponent(from || "auto") +
+        "&tl=" + encodeURIComponent(to) + "&dt=t&q=" + encodeURIComponent(texto);
+      let salida = texto;
+      for (let intento = 0; intento < 5; intento++) {
+        try {
+          const res = await fetch(url);
+          if (!res.ok) {
+            if ((res.status === 429 || res.status >= 500) && intento < 4) {
+              await esperar(Math.min(12000, 800 * Math.pow(2, intento)) + Math.random() * 400);
+              continue;
+            }
+            throw new Error("Google Translate " + res.status);
+          }
+          const data = await res.json();
+          if (Array.isArray(data[0])) {
+            salida = typeof data[0][0] === "string" ? data[0][0]
+              : (Array.isArray(data[0][0]) ? data[0][0].map((x) => x[0] || "").join("") : "");
+          } else if (typeof data[0] === "string") salida = data[0];
+          break;
+        } catch (e) {
+          if (intento === 4) throw e;
+          await esperar(Math.min(12000, 800 * Math.pow(2, intento)) + Math.random() * 400);
+        }
+      }
+      salida = salida || texto;
+      cacheTraduccion.set(clave, salida);
+      salidas.push(salida);
+      await esperar(180);
+      const pct = Math.round((i + 1) / textos.length * 100);
       estado.textContent = "Translating with Google... " + pct + "%";
       barra.hidden = false; barra.value = pct;
     }

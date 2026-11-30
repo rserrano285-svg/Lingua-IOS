@@ -2,6 +2,11 @@
 
 Convención RS App: cada versión vive en su carpeta (`V1`, `V2`, …) y se registra aquí y en las notas de release de GitHub.
 
+## Corrección — Google Translate 429 (2026-11-29)
+
+- Se dejan de enviar 8 peticiones en paralelo: ahora es una por vez con pausa de 180 ms.
+- Reintentos con espera exponencial ante 429/5xx y caché por texto e idiomas durante la sesión.
+
 ## Mejora — Nombre incremental al guardar (2026-11-28)
 
 - Al descargar subtítulos o el video se sugiere el nombre con número: `subtitles1.srt`, `video-with-subtitles1.mp4`, etc.
