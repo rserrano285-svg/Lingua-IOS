@@ -3,13 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Lingua IOS</title>
+<title>RS Video Translator iOS</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="theme-color" content="#0d131b">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Lingua IOS">
+<meta name="apple-mobile-web-app-title" content="RS-VT">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -26,8 +26,8 @@
          font: 15px/1.5 -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
   .top { display: flex; align-items: center; gap: .6rem; padding: .8rem 1.1rem; border-bottom: 1px solid var(--line); }
   .logo img{width:100%;height:100%;object-fit:contain}
-    .logo { width: 1.8rem; height: 1.8rem; border-radius: 8px; background: var(--accent); color: #07101a;
-          display: grid; place-items: center; font-weight: 800; }
+    .logo { min-width: 1.8rem; height: 1.8rem; padding: 0 .25rem; border-radius: 8px; background: var(--accent); color: #07101a;
+          display: grid; place-items: center; font-weight: 800; font-size: .62rem; }
   .top b { font-size: 1.05rem; }
   .top span { margin-left: auto; font-size: .75rem; color: var(--muted); }
   .dot { display: inline-block; width: .45rem; height: .45rem; border-radius: 50%; background: #3ecf8e; margin-right: .35rem; }
@@ -113,7 +113,7 @@
 </head>
 <body>
 <div class="top">
-  <span class="logo">L</span><b>Lingua IOS</b>
+  <span class="logo">RS-VT</span><b>RS Video Translator iOS</b>
   <span><i class="dot"></i>Your videos stay on this device</span>
 </div>
 
@@ -219,7 +219,7 @@
 </main>
 
 <footer>
-  <span>Lingua V3 · Open source · Runs on your device</span>
+  <span>RS Video Translator iOS V3 · Open source · Runs on your device</span>
   <span id="engine-footer">Speech recognition: Whisper · Translation: Google</span>
   <a href="https://paypal.me/rene285serrano" target="_blank" rel="noopener noreferrer">Donar / Apoyar El Proyecto ♥</a>
 </footer>
@@ -268,11 +268,32 @@
     }
   } catch (e) {}
   let pipeline, env;
-  try {
-    ({ pipeline, env } = await import("https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.7.2"));
-    env.allowLocalModels = false;
-  } catch (e) {
-    aviso("The speech and translation engine did not load (" + e.message + "). Check your internet connection and reload the page.");
+  let motorCargando = null;
+  // Antes había un "await import(...)" al iniciar el script: hasta que el CDN
+  // respondía no había listeners y la página parecía colgada. Ahora el motor
+  // se carga solo cuando se pulsa Translate, con timeout y mensaje de error.
+  function cargarMotor() {
+    if (pipeline) return Promise.resolve(true);
+    if (!motorCargando) {
+      const estadoEl = document.getElementById("estado");
+      if (estadoEl) estadoEl.textContent = "Loading the speech engine…";
+      let timeout;
+      motorCargando = Promise.race([
+        import("https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.7.2"),
+        new Promise((_, rechazar) => { timeout = setTimeout(() => rechazar(new Error("el motor tardó demasiado en cargar")), 20000); }),
+      ]).then((m) => {
+        clearTimeout(timeout);
+        pipeline = m.pipeline; env = m.env;
+        env.allowLocalModels = false;
+        return true;
+      }).catch((e) => {
+        clearTimeout(timeout);
+        motorCargando = null;
+        aviso("The speech and translation engine did not load (" + e.message + "). Check your internet connection and try again.");
+        throw e;
+      });
+    }
+    return motorCargando;
   }
 
   const $ = (id) => document.getElementById(id);
@@ -409,9 +430,10 @@
   function duracionVideo(archivo) {
     return new Promise((ok) => {
       const v = document.createElement("video"), u = URL.createObjectURL(archivo);
-      const fin = (d) => { URL.revokeObjectURL(u); ok(d); };
+      let terminado = false;
+      const fin = (d) => { if (terminado) return; terminado = true; URL.revokeObjectURL(u); ok(d); };
       v.preload = "metadata"; v.onloadedmetadata = () => fin(v.duration); v.onerror = () => fin(NaN);
-      setTimeout(() => fin(NaN), 4000);
+      setTimeout(() => fin(NaN), 2000);
       v.src = u;
     });
   }
@@ -473,18 +495,22 @@
   ir.addEventListener("click", async () => {
     const archivo = video.files[0] || restaurado;
     if (!archivo) return;
-    if (!pipeline) { aviso("The engine did not load, so nothing can run. Reload the page with a good internet connection."); return; }
     const dest = $("destino").value;
     let orig = $("origen").value;
     if (orig !== "auto" && !ruta(orig, dest)) { estado.textContent = "There is no translation model for that pair yet."; return; }
     ir.disabled = true; $("salida").style.display = "none"; $("zonaTop").append(estado, barra);
     try { sessionStorage.setItem("lingua-intentos", String(intentos() + 1)); } catch (e) {}
-    if (!restaurado) await guardarVideo(archivo);
+    // Guardar en segundo plano: escribir el vídeo completo en IndexedDB bloqueaba
+    // la interfaz en Safari antes de empezar a leer el audio.
+    if (!restaurado) guardarVideo(archivo);
     try {
+      await cargarMotor();
       paso("reading the audio of the video");
       estado.textContent = "Extracting audio…";
+      const durPromise = duracionVideo(archivo);      // en paralelo con la decodificación
+      await new Promise((ok) => setTimeout(ok, 0));   // deja pintar el estado antes del trabajo pesado
       const audio = await audioDelArchivo(archivo);
-      const durVideo = await duracionVideo(archivo), leido = audio.length / 16000;
+      const durVideo = await durPromise, leido = audio.length / 16000;
       paso("loading the speech model");
       etiqueta = "Loading the speech model (it downloads only the first time)…";
       const asr = await pipeline("automatic-speech-recognition", "Xenova/whisper-base", { progress_callback: progreso, dtype: { encoder_model: "q8", decoder_model_merged: "q8" } });
@@ -533,6 +559,7 @@
         desdeM = avance;
         const pct = Math.min(100, Math.round((desdeM / audio.length) * 100));
         barra.value = pct; estado.textContent = "Transcribing… " + pct + "%";
+        await new Promise((ok) => setTimeout(ok, 0)); // la UI sigue respondiendo entre ventanas
       }
       await asr.dispose();
 
@@ -617,10 +644,23 @@
     a.click();
   });
 
+  async function copiarTexto(t) {
+    try {
+      if (navigator.clipboard && window.isSecureContext) { await navigator.clipboard.writeText(t); return true; }
+    } catch (e) {}
+    // Safari a veces niega la Clipboard API: fallback dentro del gesto del usuario.
+    try {
+      const ta = document.createElement("textarea");
+      ta.value = t; ta.style.position = "fixed"; ta.style.opacity = "0";
+      document.body.appendChild(ta); ta.select();
+      const ok = document.execCommand("copy"); ta.remove();
+      return ok;
+    } catch (e) { return false; }
+  }
   $("copiar").addEventListener("click", async () => {
     const b = $("copiar");
-    try { await navigator.clipboard.writeText(segmentos.map(texto).join("\n")); b.textContent = "Copied"; }
-    catch { b.textContent = "Couldn't copy"; }
+    const ok = await copiarTexto(segmentos.map(texto).join("\n"));
+    b.textContent = ok ? "Copied" : "Couldn't copy";
     setTimeout(() => (b.textContent = "Copy text"), 1500);
   });
   // ---- Subtitle style, live overlay and video export ----
@@ -849,7 +889,7 @@
       try { const dt = new DataTransfer(); dt.items.add(new File([f], f.name, { type: f.type })); video.files = dt.files; } catch (e) {}
       $("nombre").textContent = f.name + " · " + (f.size / 1048576).toFixed(1) + " MB";
       ir.disabled = false;
-      if (reintentar.auto && pipeline && $("motor").value !== "google") setTimeout(() => ir.click(), 800);
+      if (reintentar.auto && $("motor").value !== "google") setTimeout(() => ir.click(), 800);
     })();
   }
 </script>

@@ -1,8 +1,8 @@
-# Lingua IOS — RS App
+# RS Video Translator (iOS)
 
-PWA para iPhone (Safari) que transcribe un video con Whisper, traduce los subtítulos y graba un video nuevo con los subtítulos puestos. Todo en el teléfono: no usa servidor ni laptop.
+**RS Video Translator iOS** es una PWA para iPhone (Safari) que transcribe un video con Whisper, traduce los subtítulos y graba un video nuevo con los subtítulos puestos. Todo en el teléfono: no usa servidor ni laptop.
 
-V2 agrega **Google Translate** como motor predeterminado (Opus-MT sigue disponible como opción) y quita el bucle de reintento que bloqueaba la traducción en Safari.
+V3 usa **Google Translate** como motor predeterminado (Opus-MT sigue disponible como opción), evita los 429 de Google y carga el motor de voz solo cuando pulsas *Translate* para que la página no se quede colgada al elegir un vídeo.
 
 ## Idiomas y motores
 
@@ -13,13 +13,13 @@ V2 agrega **Google Translate** como motor predeterminado (Opus-MT sigue disponib
 
 ## Subtítulos
 
-Tamaño, altura, color de texto, color y opacidad del fondo. Se puede descargar el `.srt` y grabar el video con subtítulos; en iPhone se guarda desde *Compartir → Guardar en Archivos / Fotos*.
+Tamaño, altura, color de texto, color y opacidad del fondo. Se puede descargar el `.srt`, copiar todo el texto traducido al portapapeles y grabar el video con subtítulos; en iPhone se guarda desde *Compartir → Guardar en Archivos / Fotos*.
 
 ## Versión y acceso
 
-Versión actual: ver [CHANGELOG.md](CHANGELOG.md) y las notas de release del repositorio — https://rserrano285-svg.github.io/Lingua-IOS/V3/
+Release actual: **v6** (2026-12-02). Ver [CHANGELOG.md](CHANGELOG.md) y las notas de release del repositorio — https://rserrano285-svg.github.io/Lingua-IOS/V3/ (la ruta de despliegue conserva el nombre anterior del repositorio).
 
-La URL raíz redirige a la última versión. Convención RS App: cada versión vive en su carpeta (`V1`, `V2`, `V3`, ...); las rutas antiguas redirigen a la última.
+La URL raíz redirige a la última versión. Convención RS Video Translator: cada versión vive en su carpeta (`V1`, `V2`, `V3`, ...); las rutas antiguas redirigen a la última.
 
 Para instalarla: abre la URL en Safari → *Compartir → Agregar a pantalla de inicio*.
 

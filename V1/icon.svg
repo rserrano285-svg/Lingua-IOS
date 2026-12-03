@@ -19,7 +19,7 @@
   <rect width="512" height="512" rx="96" fill="url(#bg)"/>
   <rect width="512" height="512" rx="96" fill="url(#halo)"/>
   <rect x="3" y="3" width="506" height="506" rx="93" fill="none" stroke="#60a5fa" stroke-opacity="0.25" stroke-width="3"/>
-  <text x="248" y="298" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="176" font-weight="800" fill="url(#text)" letter-spacing="-6">RS</text>
+  <text x="248" y="280" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="104" font-weight="800" fill="url(#text)" letter-spacing="-3">RS-VT</text>
   <g filter="url(#soft)">
     <rect x="286" y="318" width="132" height="112" rx="28" fill="url(#badge)"/>
     <!-- cámara de video -->

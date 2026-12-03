@@ -1,6 +1,21 @@
-# Changelog — Lingua IOS
+# Changelog — RS Video Translator (iOS)
 
-Convención RS App: cada versión vive en su carpeta (`V1`, `V2`, …) y se registra aquí y en las notas de release de GitHub.
+Convención RS Video Translator: cada versión vive en su carpeta (`V1`, `V2`, …) y se registra aquí y en las notas de release de GitHub.
+
+Release actual: **v6** (2026-12-02).
+
+## Mejora — Renombrado a RS Video Translator (2026-12-02)
+
+- La PWA se llama ahora **RS Video Translator iOS** en título, cabecera, pie, manifiestos y documentación; el icono usa la marca corta **RS-VT**.
+- Se mantienen las claves internas (`lingua-paso`, `lingua-intentos`, base de datos `lingua`) para no perder la recuperación tras un cierre inesperado.
+- La URL de despliegue y el nombre del repositorio de GitHub conservan `Lingua-IOS`.
+
+## Corrección — Cuelgue al cargar videos (2026-12-02)
+
+- El motor de Transformers.js ya no se importa con `await` al abrir la página: se carga al pulsar *Translate*, con timeout de 20 s y aviso si falla. La selección del vídeo responde al instante.
+- El vídeo se guarda en IndexedDB en segundo plano; el texto «Extracting audio…» se pinta antes de decodificar y la duración se consulta en paralelo (timeout reducido a 2 s).
+- Se cede el hilo entre ventanas de transcripción para que la barra y la interfaz sigan respondiendo.
+- *Copy text* tiene fallback para Safari cuando la Clipboard API es denegada.
 
 ## Corrección — Google Translate 429 (2026-11-29)
 

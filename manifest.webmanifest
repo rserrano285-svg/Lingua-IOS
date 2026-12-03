@@ -1,6 +1,6 @@
 {
-  "name": "Lingua IOS",
-  "short_name": "Lingua IOS",
+  "name": "RS Video Translator iOS",
+  "short_name": "RS-VT",
   "description": "Translate your video with subtitles, on your device",
   "start_url": "./",
   "scope": "./",
