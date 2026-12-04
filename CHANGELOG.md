@@ -8,7 +8,7 @@ Release actual: **v6** (2026-12-02).
 
 - La PWA se llama ahora **RS Video Translator iOS** en título, cabecera, pie, manifiestos y documentación; el icono usa la marca corta **RS-VT**.
 - Se mantienen las claves internas (`lingua-paso`, `lingua-intentos`, base de datos `lingua`) para no perder la recuperación tras un cierre inesperado.
-- La URL de despliegue y el nombre del repositorio de GitHub conservan `Lingua-IOS`.
+- El repositorio de GitHub se llama ahora `RS-Video-Translator-IOS` y la URL de despliegue es `https://rserrano285-svg.github.io/RS-Video-Translator-IOS/`.
 
 ## Corrección — Cuelgue al cargar videos (2026-12-02)
 
@@ -28,7 +28,7 @@ Release actual: **v6** (2026-12-02).
 
 ## V3
 
-- Versión publicada en https://rserrano285-svg.github.io/Lingua-IOS/V3/
+- Versión publicada en https://rserrano285-svg.github.io/RS-Video-Translator-IOS/V3/
 - Se eliminan las etiquetas de versión del nombre visible de la app; las versiones se documentan aquí y en las notas de release.
 
 ## V2
